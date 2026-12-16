@@ -2,6 +2,12 @@
 import { KONULAR_LISTE, DONGU, NEDEN, ANA_SSS, HUKUK } from "./icerik.js";
 import { ekKur } from "./ek.js";
 import { ADIMLAR, DESTEKLER, ISTANBUL, IST_KAYNAK, IST_OFIS, KD_GUNCEL, KD_REHBER, KONULAR, KVKK } from "./kd.js";
+const MAIL = "talep@plannot.com.tr", MAILL = `<a href="mailto:${MAIL}">${MAIL}</a>`;
+const FORM_KEY = ""; // Web3Forms erişim anahtarı (herkese açık olması sorun değil); boşsa mailto yedeği çalışır
+const formGonder = (konu, ad, eposta, metin) => fetch("https://api.web3forms.com/submit", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ access_key: FORM_KEY, subject: konu, from_name: "PlanNot · " + (ad || "Ziyaretçi"), ...(eposta ? { replyto: eposta } : {}), message: metin, botcheck: "" }) }).then((r) => r.json()).then((j) => !!j.success).catch(() => false);
+const mailto = (konu, govde) => `mailto:${MAIL}?subject=${encodeURIComponent(konu)}&body=${encodeURIComponent(govde.slice(0, 1800))}`;
+const TALEP_ALAN = [["ad", "Ad soyad"], ["tel", "Telefon"], ["eposta", "E-posta"], ["il", "İl"], ["ilce", "İlçe"], ["mahalle", "Mahalle"], ["ada", "Ada"], ["parsel", "Parsel"], ["alan", "Parsel alanı (m²)"], ["komsu", "Komşu parsel alanı (m²)"], ["kaks", "KAKS"], ["taks", "TAKS"], ["kat", "Kat adedi"], ["bonus", "Plan notu artışı (%)"], ["mevcutDaire", "Mevcut bağımsız bölüm"], ["mevcutNet", "Dairenizin net m²"], ["arsaPay", "Arsa payı"], ["rapor", "Riskli yapı raporu"]];
+const talepMetni = (id, o, r) => [`Talep no: ${id.toUpperCase()}`, `Konu: ${KONULAR.find(([k]) => k === o.konu)?.[1] || o.konu || "-"}`, ...TALEP_ALAN.filter(([k]) => o[k] && o[k] !== "0").map(([k, l]) => `${l}: ${o[k]}`), "", o.mesaj ? "Mesaj:\n" + o.mesaj : "", r?.ozet ? "Ön değerlendirme: " + r.ozet : ""].filter((x, i, a) => x || a[i - 1]).join("\n").trim();
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n, d = 2) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: d });
@@ -811,7 +817,7 @@ const V = {
       <label>Plan notları veya mesajınız<textarea name="mesaj" rows="4">${esc(v.planNotu)}</textarea></label>
       <section class="card" id="onizleme"><h2>Ön değerlendirme</h2><div id="ondeg"><p class="small">Parsel alanını girin.</p></div></section>
       <label class="chk"><input type="checkbox" name="kvkk" required> <span>${esc(KVKK)}</span></label>
-      <div class="row"><button class="btn">Talebi gönder</button><span class="small">Beta: talepler henüz bize otomatik iletilmiyor. Ön değerlendirmeyi görürsünüz; görüşmek için Instagram @plannotcom'a yazın.</span></div></form></main>`;
+      <div class="row"><button class="btn">Talebi gönder</button><span class="small">Talebiniz ${MAILL} adresine iletilir.</span></div></form></main>`;
   },
   talepler() {
     const list = store.get("plannot.talepler", []);
@@ -1005,7 +1011,7 @@ Object.assign(V, {
         <p class="small">Ada/parsel numarası, malik adı gibi kişisel bilgileri yazmayın; yalnız plan notu metni paylaşılır.</p>
         <label class="inl"><input type="checkbox" name="onayli" required> Metnin resmî belgeden aynen alındığını ve yayımlanmasına izin verdiğimi onaylıyorum.</label>
         <div class="row" style="margin-top:16px"><button class="btn">Gönder</button></div></form>
-      <p class="note">Beta sürümde gönderiler yalnız bu tarayıcıda tutulur ve bize iletilmez. Plan notu göndermek için Instagram @plannotcom’a yazın.</p></main>`;
+      <p class="note">Gönderiniz ${MAILL} adresine iletilir ve editör incelemesinden sonra yayımlanır.</p></main>`;
   },
   pnkuyruk() {
     const l = havuz(), D = { inceleniyor: "İnceleniyor", onaylandi: "Yayında", reddedildi: "Reddedildi" };
@@ -1101,6 +1107,9 @@ document.addEventListener("submit", (e) => {
     if (!ISTANBUL.some((i) => i.ad === o.ilce)) { alertBox(t, "Pilot şimdilik İstanbul ilçeleri için; listeden bir ilçe seçin."); return; }
     if (o.kaynak && !/^https:\/\//.test(o.kaynak)) o.kaynak = "";
     saveHavuz([{ id: uid(), at: new Date().toISOString(), durum: "inceleniyor", ilce: o.ilce, mahalle: o.mahalle.trim(), planAdi: o.planAdi.trim(), olcek: o.olcek, onay: o.onay, kaynakTur: o.kaynakTur, kaynak: o.kaynak, notlar: o.notlar.trim() }, ...havuz()]);
+    const pk = "Plan notu · " + o.ilce + (o.mahalle.trim() ? " / " + o.mahalle.trim() : ""), pm = ["İlçe: " + o.ilce, "Mahalle: " + o.mahalle.trim(), "Plan adı: " + o.planAdi.trim(), "Ölçek: " + o.olcek, "Onay tarihi: " + (o.onay || "-"), "Kaynak: " + o.kaynakTur + (o.kaynak ? " · " + o.kaynak : ""), "", "Plan notları:", o.notlar.trim()].join("\n");
+    if (FORM_KEY) formGonder(pk, "", "", pm).then((ok) => { if (!ok) location.href = mailto(pk, pm); });
+    else location.href = mailto(pk, pm);
     location.hash = "pnkuyruk"; return;
   }
   if (t.id === "hs" && e.submitter && e.submitter.name === "ask") { state.sor = t.querySelector("input").value.trim(); state.autoask = !!state.sor; location.hash = "asistan"; return; }
@@ -1119,8 +1128,14 @@ document.addEventListener("submit", (e) => {
   if (t.id === "tf") {
     const o = Object.fromEntries(new FormData(t).entries()), r = updTeklif(), list = store.get("plannot.talepler", []);
     const id = uid(); list.unshift({ id, createdAt: new Date().toISOString(), ...o, ozet: r?.ozet || "" }); store.set("plannot.talepler", list);
-    $("#view").innerHTML = `<main class="wrap narrow"><h1>Talebiniz alındı</h1><p class="lead">Talep no: ${esc(id.toUpperCase())}. Beta sürümde talepler bize otomatik iletilmiyor. Görüşmek için <a href="https://www.instagram.com/plannotcom/" target="_blank" rel="noopener">Instagram @plannotcom</a> hesabımıza bu talep numarasıyla yazın.</p>${r ? `<section class="card"><h2>Ön değerlendirmeniz</h2>${resHtml(r.rows)}</section>` : ""}<p class="note">Talep yalnız bu tarayıcıda saklandı.</p><div class="row" style="margin-top:16px"><a class="btn" href="#donusum">Kentsel dönüşüm</a><a class="btn ghost" href="#talepler">Gelen talepler (ofis görünümü)</a></div></main>`;
-    window.scrollTo(0, 0);
+    const konu = "Talep " + id.toUpperCase() + " · " + (KONULAR.find(([k]) => k === o.konu)?.[1] || "Danışmanlık"), metin = talepMetni(id, o, r);
+    const sayfa = (ok) => {
+      $("#view").innerHTML = `<main class="wrap narrow"><h1>${ok ? "Talebiniz bize ulaştı" : "Talebiniz alındı"}</h1><p class="lead">Talep no: ${esc(id.toUpperCase())}. ${ok ? "Uzmanlarımız 2 iş günü içinde sizi arayacak." : `Son adım: talebinizi e-postayla bize iletin. Aşağıdaki düğme e-posta uygulamanızda talebi hazır açar, yalnız Gönder'e basmanız yeterli.</p><div class="row"><a class="btn" href="${mailto(konu, metin)}">Talebi e-postayla gönder</a></div><p class="small">Düğme çalışmazsa talep numaranızla birlikte ${MAILL} adresine yazın.`}</p>${r ? `<section class="card"><h2>Ön değerlendirmeniz</h2>${resHtml(r.rows)}</section>` : ""}<p class="note">Bir kopyası bu tarayıcıda da saklandı.</p><div class="row" style="margin-top:16px"><a class="btn" href="#donusum">Kentsel dönüşüm</a><a class="btn ghost" href="#talepler">Gelen talepler (ofis görünümü)</a></div></main>`;
+      window.scrollTo(0, 0);
+    };
+    if (!FORM_KEY) { sayfa(false); return; }
+    const btn = t.querySelector("button.btn"); if (btn) { btn.disabled = true; btn.textContent = "Gönderiliyor…"; }
+    formGonder(konu, o.ad, o.eposta, metin).then(sayfa);
   }
   if (t.id === "pf") {
     const o = readParcelForm(t), list = files(), id = t.dataset.id;
@@ -1229,7 +1244,7 @@ ekKur({ CALCS, V, M, ensure, quote, quotesHtml, resHtml, calcCard, runCalc, rend
     $("#foot").innerHTML = `<div class="fgrid"><div><b>PlanNot</b><p>Mevzuat metinleri <a href="https://www.mevzuat.gov.tr" target="_blank" rel="noopener">mevzuat.gov.tr</a>'den alınır. Sonuçlar ön bilgidir; resmî imar durumu belediyeden alınır, plan ve plan notları yönetmelikten farklı hüküm getirebilir.</p></div>
       <div><b>Ürün</b><a href="#asistan">Asistan</a><a href="#donusum">Kentsel dönüşüm</a><a href="#konular">Konular</a><a href="#degisiklikler">Mevzuat değişiklikleri</a><a href="#paketler">Üyelik</a></div>
       <div><b>Kurumsal</b><a href="#teklif">İletişim ve danışmanlık</a><a href="#gizlilik">Gizlilik ve çerezler</a><a href="#kullanim">Kullanım şartları</a><a href="#kvkk">KVKK aydınlatma metni</a></div>
-      <div><b>Takip edin</b><a href="https://www.instagram.com/plannotcom/" target="_blank" rel="noopener">Instagram: @plannotcom</a></div></div>`;
+      <div><b>İletişim</b><a href="mailto:${MAIL}">${MAIL}</a><a href="https://www.instagram.com/plannotcom/" target="_blank" rel="noopener">Instagram: @plannotcom</a></div></div>`;
     render();
   } catch (err) {
     $("#view").innerHTML = `<p class="wrap loading">Mevzuat yüklenemedi. Sayfayı yenileyin.</p>`;

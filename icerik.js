@@ -51,7 +51,7 @@ export const HUKUK = {
     "Çerezler: Yalnız oturumu açık tutmak ve tercihlerinizi (tema, son aramalar) hatırlamak için zorunlu çerez ve yerel depolama kullanılır. Reklam veya izleme çerezi kullanılmaz.",
     "Bilgiler satılmaz. Yalnız hizmeti sunmak için gerekli tedarikçilerle (barındırma, ödeme, e-posta, yapay zekâ) sözleşmeyle sınırlı olarak paylaşılır.",
     "Hesabınızı sildiğinizde kayıtlarınız 30 gün içinde silinir; yasal saklama yükümlülüğü olan fatura kayıtları hariçtir.",
-    "İletişim: yayından önce doldurulacak e-posta adresi."] },
+    "İletişim: talep@plannot.com.tr"] },
   kullanim: { t: "Kullanım şartları", p: [TASLAK,
     "PlanNot, imar ve yapı mevzuatına erişim, hesaplama ve araştırma için bir yardımcı araçtır. Sunulan bilgiler ön bilgidir; resmî imar durumu, ruhsat, belediye yazısı veya hukuki görüş yerine geçmez.",
     "Mevzuat metinleri mevzuat.gov.tr'den alınır. Metinlerde gecikme veya aktarım hatası olabilir; bağlayıcı olan Resmî Gazete'de yayımlanan metindir.",
@@ -65,5 +65,5 @@ export const HUKUK = {
     "Amaçlar: üyelik ve aboneliğin yürütülmesi, danışmanlık ve teklif taleplerine dönüş yapılması, hizmetin güvenliği ve iyileştirilmesi, yasal yükümlülüklerin yerine getirilmesi.",
     "Hukuki sebepler: sözleşmenin kurulması ve ifası, hukuki yükümlülük, meşru menfaat ve gerektiğinde açık rıza (6698 sayılı Kanun md. 5).",
     "Aktarım: barındırma, ödeme, e-posta ve yapay zekâ hizmet sağlayıcılarına, yalnız hizmetin gerektirdiği ölçüde; yurt dışına aktarım gerekiyorsa Kanun'un 9. maddesine uygun olarak.",
-    "Haklarınız: verilerinizin işlenip işlenmediğini öğrenme, düzeltme, silme, itiraz ve zararın giderilmesini isteme (6698 sayılı Kanun md. 11). Başvurularınızı yayından önce doldurulacak e-posta adresine iletebilirsiniz."] },
+    "Haklarınız: verilerinizin işlenip işlenmediğini öğrenme, düzeltme, silme, itiraz ve zararın giderilmesini isteme (6698 sayılı Kanun md. 11). Başvurularınızı talep@plannot.com.tr adresine iletebilirsiniz."] },
 };
