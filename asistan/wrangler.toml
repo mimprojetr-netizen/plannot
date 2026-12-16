@@ -1,0 +1,17 @@
+name = "plannot-asistan"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SITE = "https://plannot.com.tr"
+IZINLI_KOKENLER = "https://plannot.com.tr,https://www.plannot.com.tr,http://localhost:8080"
+MODEL = "claude-opus-5-5"
+EFFORT = "low"
+GUNLUK_KISI = "5"
+GUNLUK_TOPLAM = "200"
+WEB_ACIK = "0"
+
+# Günlük soru sayaçları. İlk "wrangler deploy"da otomatik oluşturulur.
+[[kv_namespaces]]
+binding = "LIMITS"

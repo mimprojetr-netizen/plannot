@@ -465,6 +465,31 @@ const LIMIT = { ucretsiz: 5, bireysel: 100, ofis: 300 };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const usage = () => { const u = store.get("plannot.ai", {}); return u.day === today() ? u.n : 0; };
 const plan = () => acct()?.plan || "ucretsiz";
+// Canlı asistan: Cloudflare Worker arka ucu (index.html'deki <meta name="plannot-ai">)
+const AI_API = (document.querySelector('meta[name="plannot-ai"]')?.content || "").replace(/\/$/, "");
+const srvKalan = () => { const k = store.get("plannot.aikalan", {}); return k.day === today() ? k.kalan : null; };
+async function aiStream(payload, onText) {
+  let r;
+  try { r = await fetch(AI_API + "/sor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }); }
+  catch { throw { msg: "Asistana bağlanılamadı. İnternet bağlantınızı kontrol edin." }; }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); if (j.kalan === 0) store.set("plannot.aikalan", { day: today(), kalan: 0 }); throw { msg: j.hata || "Cevap alınamadı." }; }
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = "", text = "", web = [];
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue;
+      const ev = JSON.parse(line);
+      if (ev.t) { text += ev.t; onText && onText({ text }); }
+      if (ev.hata) throw { msg: ev.hata };
+      if (ev.bitti) { store.set("plannot.aikalan", { day: today(), kalan: ev.kalan }); web = ev.web || []; }
+    }
+  }
+  if (!text) throw { msg: "Cevap alınamadı." };
+  return { text, sources: web };
+}
 let SAMPLE; const getSample = async () => { if (SAMPLE !== undefined) return SAMPLE; try { SAMPLE = window.claude && window.claude.use ? await Promise.race([window.claude.use("sample"), new Promise((r) => setTimeout(() => r(null), 20000))]) : null; } catch { SAMPLE = null; } return SAMPLE; };
 let DL; const getDl = async () => { if (DL !== undefined) return DL; try { DL = window.claude && window.claude.use ? await Promise.race([window.claude.use("downloads"), new Promise((r) => setTimeout(() => r(null), 15000))]) : null; } catch { DL = null; } return DL; };
 const STOP = new Set("ve veya ile icin ne nedir nasil kac hangi mi mu midir midir olmali olur olan gerekir gerekiyor var yok bir bu su da de ki en cok az kadar gore ise icinde uzere hakkinda nelerdir neler ne zaman zaman yapilir yapilabilir".split(" "));
@@ -796,13 +821,13 @@ const V = {
   },
   asistan(arg) {
     const h = arg ? hist().find((x) => x.id === arg) : null;
-    const lim = LIMIT[plan()], kalan = lim - usage();
+    const lim = AI_API ? 5 : LIMIT[plan()], kalan = AI_API ? (srvKalan() ?? lim) : lim - usage();
     return `<main class="wrap narrow"><h1>Mevzuat asistanı</h1>
       <p class="lead">Sorunuzu yazın; asistan ${DOCS.length} belgedeki ${DOCS.reduce((t, d) => t + d.n, 0)} maddeden ilgili olanları bulur ve cevabı madde madde, kaynağıyla verir.</p>
       <form id="af" class="stack-form"><label>Sorunuz<textarea id="aq" rows="3" placeholder="ör. 6 katlı konutta yan bahçe mesafesi kaç metre olmalı?">${esc(h?.q || state.sor || "")}</textarea></label>
         <div class="fields"><label>Kapsam<select id="amod"><option value="mevzuat">Yalnız mevzuat</option><option value="web">Mevzuat + web (güncel duyurular)</option></select></label>
         <label>Büyükşehir (isteğe bağlı)<select id="ail"><option value="">Genel (ulusal mevzuat)</option>${DOCS.filter((d) => d.g === "yerel").map((d) => `<option>${esc(d.il)}</option>`).join("")}</select></label></div>
-        <div class="row"><button class="btn" id="ask">Sor</button><span class="small">Bugün kalan: ${Math.max(0, kalan)} / ${lim} soru${plan() === "ucretsiz" ? ` · <a href="#paketler">daha fazlası</a>` : ""}</span></div></form>
+        <div class="row"><button class="btn" id="ask">Sor</button><span class="small" id="akalan">Bugün kalan: ${Math.max(0, kalan)} / ${lim} soru${AI_API ? " (Beta: herkese günde 5 ücretsiz soru)" : plan() === "ucretsiz" ? ` · <a href="#paketler">daha fazlası</a>` : ""}</span></div></form>
       <div id="aout">${h ? V.cevap(h) : `<div class="chips" style="margin-top:20px">${KONULAR_LISTE.flatMap((k) => k.sor).slice(0, 8).map((q) => `<button class="chip qs" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`}</div>
       <p class="small" style="margin-top:20px">Cevaplar ön bilgidir; resmî görüş, ruhsat veya hukuki mütalaa değildir. Yapay zekâ yanılabilir: kaynak maddeyi açıp kontrol edin. <a href="#gecmis">Araştırma geçmişi</a></p></main>`;
   },
@@ -1030,15 +1055,15 @@ function runCalc(c) {
 async function ask() {
   const q = ($("#aq")?.value || "").trim(), mod = $("#amod").value, il = $("#ail").value, out = $("#aout");
   if (q.length < 5) { out.innerHTML = `<p class="note">Sorunuzu biraz daha açık yazın.</p>`; return; }
-  if (usage() >= LIMIT[plan()]) { out.innerHTML = `<p class="note">Bugünkü soru hakkınız doldu. <a href="#paketler">Paketlere bakın</a>.</p>`; return; }
-  if (mod === "web" && !paid()) { out.innerHTML = `<p class="note">Mevzuat + web araştırması Bireysel ve üstü paketlerde. Yalnız mevzuat seçeneğiyle sorabilirsiniz.</p>`; return; }
+  if (AI_API ? srvKalan() === 0 : usage() >= LIMIT[plan()]) { out.innerHTML = `<p class="note">Bugünkü soru hakkınız doldu. <a href="#paketler">Paketlere bakın</a>.</p>`; return; }
+  if (mod === "web" && !paid() && !AI_API) { out.innerHTML = `<p class="note">Mevzuat + web araştırması Bireysel ve üstü paketlerde. Yalnız mevzuat seçeneğiyle sorabilirsiniz.</p>`; return; }
   $("#ask").disabled = true;
   out.innerHTML = `<p class="small">İlgili maddeler aranıyor…</p>`;
   const refs = await retrieve(q, il);
   if (!refs.length) { out.innerHTML = `<p class="note">Kütüphanede bu soruyla eşleşen madde bulunamadı. Farklı kelimelerle deneyin.</p>`; $("#ask").disabled = false; return; }
   const srcHtml = `<h3>Bulunan maddeler</h3><div class="srcs">${refs.map((r) => `<div class="src"><span class="cite">${r.tag}</span> <a href="${refHref(r)}">${esc(r.ref)}</a></div>`).join("")}</div>`;
   out.innerHTML = `<section class="card answer"><div class="ans small">Cevap yazılıyor…</div>${srcHtml}</section>`;
-  const sample = await getSample();
+  const sample = AI_API ? (prompt, o) => aiStream({ tur: "sor", q, il, mod, refs: refs.map((r) => ({ doc: r.doc, id: r.id })) }, o.onText) : await getSample();
   if (!sample) { out.innerHTML = `<section class="card answer"><p class="note">Yapay zekâ cevabı bu görünümde kullanılamıyor (yakında açılacak). Sorunuzla ilgili maddeler aşağıda.</p>${srcHtml}</section>`; $("#ask").disabled = false; return; }
   const prompt = `${AI_RULES}${mod === "web" ? `\n- Ayrıca web araması yaparak güncel uygulama ve duyuruları kontrol et; webden gelen bilgiyi [W] ile işaretle ve mevzuattan ayrı tut.` : ""}${il ? `\n- Kullanıcı ${il} için soruyor; o büyükşehrin imar yönetmeliği ile PAİY farklıysa farkı belirt.` : ""}\n\nMADDELER:\n${refs.map((r) => `[${r.tag}] ${r.ref}\n${r.text}`).join("\n\n")}\n\nSORU: ${q}`;
   const box = out.querySelector(".ans");
@@ -1048,8 +1073,9 @@ async function ask() {
     store.set("plannot.gecmis", [h, ...hist()].slice(0, 100));
     const u = store.get("plannot.ai", {}); store.set("plannot.ai", { day: today(), n: (u.day === today() ? u.n : 0) + 1 });
     out.innerHTML = V.cevap(h);
+    if (AI_API && $("#akalan")) $("#akalan").textContent = `Bugün kalan: ${srvKalan() ?? 0} / 5 soru (Beta: herkese günde 5 ücretsiz soru)`;
   } catch (err) {
-    out.innerHTML = `<section class="card answer"><p class="note">${err && err.code === "rate_limited" ? "Çok sık soruldu; biraz sonra tekrar deneyin." : err && err.code === "not_granted" ? "Yapay zekâ izni verilmedi." : "Cevap alınamadı."}</p>${srcHtml}</section>`;
+    out.innerHTML = `<section class="card answer"><p class="note">${err && err.msg ? esc(err.msg) : err && err.code === "rate_limited" ? "Çok sık soruldu; biraz sonra tekrar deneyin." : err && err.code === "not_granted" ? "Yapay zekâ izni verilmedi." : "Cevap alınamadı."}</p>${srcHtml}</section>`;
   }
   $("#ask").disabled = false;
 }
@@ -1139,11 +1165,11 @@ document.addEventListener("click", async (e) => {
     const st = $("#kst");
     if (t.id === "kpdf") { savePdf({ title: "Madde karşılaştırması", meta: items.map((x) => `${x.d.short} ${label(x.a)}`).join(" · "), sections: [...($("#kozet").dataset.txt ? [{ h: "Farklar (yapay zekâ özeti)", body: plain($("#kozet").dataset.txt) }] : []), ...items.map((x) => ({ h: `${x.d.name} – ${label(x.a)} ${x.a.title || ""}`, body: x.a.blocks.map(btext).join("\n") }))], sources: items.map((x) => `${x.d.name}, ${x.d.rg}: ${x.d.pageUrl}`) }, "karsilastirma.pdf", st); return; }
     if (!paid()) { st.textContent = "Yapay zekâ fark özeti Bireysel ve üstü paketlerde."; return; }
-    const sample = await getSample(); if (!sample) { st.textContent = "Yapay zekâ bu görünümde kullanılamıyor."; return; }
+    const sample = AI_API ? (prompt, o) => aiStream({ tur: "karsilastir", refs: items.map((x) => ({ doc: x.d.key, id: x.a.id })) }, o.onText) : await getSample(); if (!sample) { st.textContent = "Yapay zekâ bu görünümde kullanılamıyor."; return; }
     st.textContent = "Özetleniyor…";
     const refs = items.map((x, i) => ({ tag: `K${i + 1}`, doc: x.d.key, id: x.a.id, ref: `${x.d.short} ${label(x.a)}` }));
     const prompt = `Aşağıdaki mevzuat maddelerini karşılaştır. Önce 1-2 cümlelik özet; sonra "## Farklar" başlığı altında madde işaretli liste (sayı, oran, mesafe ve şart farklarını aynen ver); sonra "## Ortak hükümler". Her hükümde kaynağı [K1] gibi göster. Yalnız verilen metne dayan.\n\n${items.map((x, i) => `[K${i + 1}] ${x.d.name} ${label(x.a)} ${x.a.title || ""}\n${x.a.blocks.map(btext).join("\n").slice(0, 5000)}`).join("\n\n")}`;
-    try { const r = await sample(prompt, { cache: false, onText: ({ text }) => { $("#kozet").innerHTML = `<section class="card answer">${mdHtml(text, refs)}</section>`; } }); $("#kozet").dataset.txt = r.text; st.textContent = ""; } catch { st.textContent = "Özet alınamadı."; }
+    try { const r = await sample(prompt, { cache: false, onText: ({ text }) => { $("#kozet").innerHTML = `<section class="card answer">${mdHtml(text, refs)}</section>`; } }); $("#kozet").dataset.txt = r.text; st.textContent = ""; } catch (err) { st.textContent = err && err.msg ? err.msg : "Özet alınamadı."; }
   }
   if (t.dataset.copyans || t.dataset.pdfans || t.dataset.arsiv) {
     const h = hist().find((x) => x.id === (t.dataset.copyans || t.dataset.pdfans || t.dataset.arsiv)), st = $("#anst"); if (!h) return;
