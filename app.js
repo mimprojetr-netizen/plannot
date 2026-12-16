@@ -1,5 +1,6 @@
 // PlanNot önizleme: tek sayfa, hash ile gezinme. Veriler data/*.json (mevzuat.gov.tr'den derlendi).
 import { KONULAR_LISTE, DONGU, NEDEN, ANA_SSS, HUKUK } from "./icerik.js";
+import { ekKur } from "./ek.js";
 import { ADIMLAR, DESTEKLER, ISTANBUL, IST_KAYNAK, IST_OFIS, KD_GUNCEL, KD_REHBER, KONULAR, KVKK } from "./kd.js";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1031,6 +1032,7 @@ function render() {
   const ac = acct(); $("#acct").textContent = ac ? `${PLANS.find((p) => p.id === ac.plan).name} · Hesabım` : "Giriş"; $("#acct").href = ac ? "#hesabim" : "#giris";
   if (state.q && $("#hits")) showHits();
   if (r === "hesapla") CALCS.forEach(runCalc);
+  window.dispatchEvent(new CustomEvent("plannot:render", { detail: r }));
   if (r === "teklif" && $("#tf")) updTeklif();
   if (r === "asistan") { state.sor = ""; if (state.autoask) { state.autoask = false; ask(); } }
   if (state.scroll) { document.getElementById("c-" + state.scroll)?.scrollIntoView(); state.scroll = null; } else window.scrollTo(0, 0);
@@ -1216,6 +1218,7 @@ document.addEventListener("click", async (e) => {
   }
 });
 window.addEventListener("hashchange", render);
+ekKur({ CALCS, V, M, ensure, quote, quotesHtml, resHtml, calcCard, runCalc, render, fmt, esc, store, uid, doc, trDate, norm, loadScript, b64 });
 
 // ---------- Başlat ----------
 (async () => {
