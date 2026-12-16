@@ -1,7 +1,7 @@
 // PlanNot önizleme: tek sayfa, hash ile gezinme. Veriler data/*.json (mevzuat.gov.tr'den derlendi).
+import { AUTH_ACIK, authBaslat, authHesap, kayitOl, girisYap, sifreSifirla, yeniSifre, dogrulamaTekrar, bilgiGuncelle, cikisYap } from "./uyelik.js";
 import { KONULAR_LISTE, DONGU, NEDEN, ANA_SSS, HUKUK } from "./icerik.js";
 import { ekKur } from "./ek.js";
-import { AUTH_ACIK, authBaslat, authHesap, kayitOl, girisYap, sifreSifirla, yeniSifre, dogrulamaTekrar, bilgiGuncelle, cikisYap } from "./uyelik.js";
 import { ADIMLAR, DESTEKLER, ISTANBUL, IST_KAYNAK, IST_OFIS, KD_GUNCEL, KD_REHBER, KONULAR, KVKK } from "./kd.js";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
