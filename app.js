@@ -1290,16 +1290,18 @@ ekKur({ CALCS, V, M, ensure, quote, quotesHtml, resHtml, calcCard, runCalc, rend
     [DOCS, PN] = await Promise.all([fetch("data/index.json").then((r) => r.json()), fetch("data/plannotlari.json").then((r) => r.json()).catch(() => PN)]);
     let done = 0;
     await Promise.all(CORE.map((k) => ensure(k).then(() => { $("#view").innerHTML = `<p class="wrap loading">Mevzuat yükleniyor… ${++done}/${CORE.length}</p>`; })));
+    // Üyelik (uyelik.js): doğrulama / şifre yenileme bağlantılarını işle
+    let ilk = {};
+    try { ilk = await authBaslat(() => { if (state.hazir) render(); }); }
+    catch (err) { console.error(err); ilk = AUTH_ACIK ? { hata: "Üyelik sistemine bağlanılamadı. Sayfayı yenileyin." } : {}; }
+    state.hazir = true;
+    if (ilk.git && location.hash !== "#" + ilk.git) history.replaceState(null, "", "#" + ilk.git);
+    if (ilk.mesaj || ilk.hata) state.authNot = { metin: ilk.mesaj || ilk.hata, hata: !!ilk.hata, yer: location.hash.slice(1) || "ana" };
     $("#foot").innerHTML = `<div class="fgrid"><div><b>PlanNot</b><p>Mevzuat metinleri <a href="https://www.mevzuat.gov.tr" target="_blank" rel="noopener">mevzuat.gov.tr</a>'den alınır. Sonuçlar ön bilgidir; resmî imar durumu belediyeden alınır, plan ve plan notları yönetmelikten farklı hüküm getirebilir.</p></div>
       <div><b>Ürün</b><a href="#asistan">Asistan</a><a href="#donusum">Kentsel dönüşüm</a><a href="#konular">Konular</a><a href="#degisiklikler">Mevzuat değişiklikleri</a><a href="#paketler">Üyelik</a></div>
       <div><b>Kurumsal</b><a href="#teklif">İletişim ve danışmanlık</a><a href="#gizlilik">Gizlilik ve çerezler</a><a href="#kullanim">Kullanım şartları</a><a href="#kvkk">KVKK aydınlatma metni</a></div>
       <div><b>Takip edin</b><a href="https://www.instagram.com/plannotcom/" target="_blank" rel="noopener">Instagram: @plannotcom</a></div></div>`;
-    let ilk = {};
-    try { ilk = await authBaslat(() => { if (state.hazir) render(); }); }
-    catch (err) { console.error(err); ilk = AUTH_ACIK ? { hata: "Üyelik sistemine bağlanılamadı. Sayfayı yenileyin.", git: "" } : {}; }
-    state.hazir = true;
-    if (ilk.mesaj || ilk.hata) state.authNot = { metin: ilk.mesaj || ilk.hata, hata: !!ilk.hata, yer: ilk.git || location.hash.slice(1) || "ana" };
-    if (ilk.git && location.hash !== "#" + ilk.git) location.hash = ilk.git; else render();
+    render();
   } catch (err) {
     $("#view").innerHTML = `<p class="wrap loading">Mevzuat yüklenemedi. Sayfayı yenileyin.</p>`;
     console.error(err);
