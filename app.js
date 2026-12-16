@@ -1,4 +1,5 @@
 // PlanNot önizleme: tek sayfa, hash ile gezinme. Veriler data/*.json (mevzuat.gov.tr'den derlendi).
+import { AUTH_ACIK, authBaslat, authHesap, kayitOl, girisYap, sifreSifirla, yeniSifre, dogrulamaTekrar, bilgiGuncelle, cikisYap } from "./uyelik.js";
 import { KONULAR_LISTE, DONGU, NEDEN, ANA_SSS, HUKUK } from "./icerik.js";
 import { ekKur } from "./ek.js";
 import { ADIMLAR, DESTEKLER, ISTANBUL, IST_KAYNAK, IST_OFIS, KD_GUNCEL, KD_REHBER, KONULAR, KVKK } from "./kd.js";
@@ -72,7 +73,7 @@ const SSS = [
   ["Ödeme nasıl alınır?", "Canlı sürümde kart bilgisi bizde tutulmaz; ödeme iyzico veya PayTR'nin güvenli sayfasında yapılır. Fiyatlara KDV dahildir."],
   ["\"Yakında\" yazan özellikler ne zaman gelecek?", "Bu özellikler geliştirme sırasındadır. Paketinizdeki yakında özellikler hazır olduğunda ek ücret olmadan açılır."],
 ];
-const acct = () => store.get("plannot.account", null);
+const acct = () => AUTH_ACIK ? authHesap() : store.get("plannot.account", null);
 const paid = () => { const a = acct(); return !!a && a.plan !== "ucretsiz"; };
 
 // ---------- Mevzuat ----------
@@ -887,9 +888,28 @@ const V = {
         <div class="card"><span>Belediye, müteahhit, büyük ofis</span><h2>Kurumsal</h2><div class="big" style="font-size:30px">Teklif</div><ul><li>Ofis paketindeki her şey</li><li>İhtiyaca göre kullanıcı sayısı</li><li>Size atanmış temsilci</li><li>Toplu dönüşüm projeleri için destek</li></ul><a class="btn ghost" href="#teklif" data-konu="kurumsal">Teklif iste</a></div></div>
       ${tablo}</main>`;
   },
-  giris() {
-    return `<main class="wrap narrow"><h1>Giriş yap</h1><p class="lead">Beta sürümde şifre yoktur; hesabınız yalnızca bu tarayıcıda tutulur. E-posta ve Google ile giriş yakında.</p>
+  giris(arg) {
+    if (!AUTH_ACIK) return `<main class="wrap narrow"><h1>Giriş yap</h1><p class="lead">Beta sürümde şifre yoktur; hesabınız yalnızca bu tarayıcıda tutulur. E-posta ve Google ile giriş yakında.</p>
       <form id="gf" class="stack-form"><label>E-posta<input id="ge" type="email" required></label><label>Ofis adı (isteğe bağlı)<input id="go"></label><button class="btn">Devam et</button></form></main>`;
+    if (acct() && arg !== "sifre") return V.hesabim();
+    const not = authNot(), sekme = (k, n) => `<a href="#giris${k ? "-" + k : ""}"${(arg || "") === k ? ' class="on"' : ""}>${n}</a>`;
+    const tabs = `<div class="tabs">${sekme("", "Giriş yap")}${sekme("kayit", "Üye ol")}</div>`;
+    const sifreAlan = (id, ac) => `<label>Şifre<input id="${id}" type="password" minlength="8" autocomplete="${ac}" required></label>`;
+    if (arg === "kayit") return `<main class="wrap narrow"><h1>Üye ol</h1>${tabs}${not}
+      <form id="rf" class="stack-form"><label>E-posta<input id="re" type="email" autocomplete="email" required></label>${sifreAlan("rp", "new-password")}<label>Şifre (tekrar)<input id="rp2" type="password" minlength="8" autocomplete="new-password" required></label><label>Ofis adı (isteğe bağlı)<input id="ro" autocomplete="organization"></label>
+      <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" required style="width:auto;min-height:0;margin-top:5px"><span class="small"><a href="#kullanim">Kullanım şartlarını</a> okudum, kabul ediyorum. Kişisel verilerim <a href="#kvkk">KVKK aydınlatma metnine</a> göre işlenir.</span></label>
+      <button class="btn">Üye ol</button><p class="small">Kayıttan sonra e-posta adresinize bir doğrulama bağlantısı gelir. Bağlantıya tıklayınca hesabınız açılır.</p></form></main>`;
+    if (arg === "sifre") return `<main class="wrap narrow"><h1>Şifremi unuttum</h1>${not}<p class="lead">E-posta adresinizi yazın, şifre yenileme bağlantısı gönderelim.</p>
+      <form id="ff" class="stack-form"><label>E-posta<input id="fe" type="email" autocomplete="email" required></label><button class="btn">Bağlantı gönder</button><p class="small"><a href="#giris">Girişe dön</a></p></form></main>`;
+    return `<main class="wrap narrow"><h1>Giriş yap</h1>${tabs}${not}
+      <form id="lf" class="stack-form"><label>E-posta<input id="le" type="email" autocomplete="email" required></label>${sifreAlan("lp", "current-password")}<button class="btn">Giriş yap</button>
+      <p class="small"><a href="#giris-sifre">Şifremi unuttum</a> · Hesabınız yok mu? <a href="#giris-kayit">Üye olun</a></p></form></main>`;
+  },
+  yenisifre() {
+    if (!AUTH_ACIK) return V.giris();
+    if (!acct()) return `<main class="wrap narrow"><h1>Yeni şifre</h1><p class="note err">Şifre yenileme bağlantısının süresi dolmuş olabilir. <a href="#giris-sifre">Yeni bağlantı isteyin</a>.</p></main>`;
+    return `<main class="wrap narrow"><h1>Yeni şifre belirleyin</h1>${authNot()}<p class="lead">${esc(acct().email)} hesabı için yeni şifrenizi yazın.</p>
+      <form id="nf" class="stack-form"><label>Yeni şifre<input id="np" type="password" minlength="8" autocomplete="new-password" required></label><label>Yeni şifre (tekrar)<input id="np2" type="password" minlength="8" autocomplete="new-password" required></label><button class="btn">Şifreyi kaydet</button></form></main>`;
   },
   odeme(id) {
     const p = PLANS.find((x) => x.id === id); if (!p || !p.price) return V.paketler();
@@ -902,7 +922,7 @@ const V = {
     const a = acct(); if (!a) return V.giris();
     const p = PLANS.find((x) => x.id === a.plan);
     return `<main class="wrap narrow"><h1>Hesabım</h1><dl class="res"><div><dt>E-posta</dt><dd class="sm">${esc(a.email)}</dd></div>${a.office ? `<div><dt>Ofis</dt><dd class="sm">${esc(a.office)}</dd></div>` : ""}<div><dt>Paket</dt><dd>${esc(p.name)}${p.price ? ` · ₺${p.price.toLocaleString("tr-TR")}/ay` : ""}</dd></div></dl>
-      <div class="row" style="margin-top:16px">${a.plan === "ucretsiz" ? `<a class="btn" href="#paketler">Paket yükselt</a>` : `<button class="btn ghost" id="cancel">Aboneliği iptal et</button>`}<a class="btn ghost" href="#projelerim">Projelerim</a><a class="btn ghost" href="#talepler">Gelen talepler</a><button class="btn ghost" id="out">Çıkış</button></div></main>`;
+      <div class="row" style="margin-top:16px">${a.plan === "ucretsiz" ? `<a class="btn" href="#paketler">Paket yükselt</a>` : `<button class="btn ghost" id="cancel">Aboneliği iptal et</button>`}<a class="btn ghost" href="#projelerim">Projelerim</a><a class="btn ghost" href="#talepler">Gelen talepler</a>${AUTH_ACIK ? `<a class="btn ghost" href="#yenisifre">Şifre değiştir</a>` : ""}<button class="btn ghost" id="out">Çıkış</button></div>${authNot()}</main>`;
   },
   projelerim() {
     const list = store.get("plannot.calcs", []), g = {};
@@ -1019,6 +1039,48 @@ Object.assign(V, {
   },
 });
 
+// ---------- Üyelik formları (Supabase) ----------
+const authNot = () => { const n = state.authNot && state.authNot.yer === (location.hash.slice(1) || "ana") ? state.authNot : null; return n ? `<p class="note${n.hata ? " err" : ""}" role="status">${esc(n.metin)}${n.tekrar ? ` <button class="btn ghost" id="dtekrar" data-email="${esc(n.tekrar)}" style="min-height:32px;margin-left:6px">Doğrulama e-postasını tekrar gönder</button>` : ""}</p>` : ""; };
+const authGoster = (n, hash) => { state.authNot = n && { ...n, yer: hash || location.hash.slice(1) || "ana" }; if (hash && location.hash !== "#" + hash) location.hash = hash; else render(); };
+async function authGonder(f) {
+  const v = (id) => f.querySelector("#" + id)?.value || "", btn = f.querySelector("button.btn");
+  if (f.id === "rf" && v("rp") !== v("rp2")) { alertBox(f, "Şifreler aynı değil."); return; }
+  if (f.id === "nf" && v("np") !== v("np2")) { alertBox(f, "Şifreler aynı değil."); return; }
+  const pw = f.id === "rf" ? v("rp") : f.id === "nf" ? v("np") : "";
+  if (pw && !(/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(pw) && /\d/.test(pw))) { alertBox(f, "Şifre en az 8 karakter olmalı; harf ve rakam içermeli."); return; }
+  btn.disabled = true; state.authNot = null; f.closest("main")?.querySelectorAll(":scope > .note").forEach((x) => x.remove());
+  try {
+    if (f.id === "lf") {
+      const email = v("le").trim();
+      try { await girisYap(email, v("lp")); }
+      catch (err) { if (/doğrulanmadı/.test(String(err))) { authGoster({ hata: true, metin: String(err), tekrar: email }); return; } throw err; }
+      const n = state.next || "hesabim"; state.next = ""; authGoster(null, n);
+    }
+    if (f.id === "rf") {
+      const email = v("re").trim(), r = await kayitOl(email, v("rp"), v("ro").trim());
+      if (r.oturum) { const n = state.next || "hesabim"; state.next = ""; authGoster({ metin: "Hesabınız açıldı, hoş geldiniz." }, n); }
+      else authGoster({ metin: `${email} adresine doğrulama bağlantısı gönderdik. Bağlantıya tıklayınca hesabınız açılır. E-posta gelmezse gereksiz klasörüne bakın.`, tekrar: email }, "giris");
+    }
+    if (f.id === "ff") {
+      await sifreSifirla(v("fe").trim());
+      authGoster({ metin: "Bu e-postayla bir hesap varsa şifre yenileme bağlantısı gönderdik. Bağlantı bir saat geçerlidir." }, "giris-sifre");
+    }
+    if (f.id === "nf") {
+      await yeniSifre(v("np"));
+      authGoster({ metin: "Şifreniz değiştirildi." }, "hesabim");
+    }
+  } catch (err) { alertBox(f, String(err)); btn.disabled = false; }
+}
+async function authTik(t) {
+  t.disabled = true;
+  try {
+    if (t.id === "pay") { await bilgiGuncelle({ plan: t.dataset.plan, since: new Date().toISOString() }); location.hash = "hesabim"; render(); }
+    if (t.id === "cancel") { await bilgiGuncelle({ plan: "ucretsiz" }); render(); }
+    if (t.id === "out") { await cikisYap(); location.hash = "ana"; render(); }
+    if (t.id === "dtekrar") { await dogrulamaTekrar(t.dataset.email); authGoster({ metin: "Doğrulama e-postası tekrar gönderildi." }, "giris"); }
+  } catch (err) { authGoster({ hata: true, metin: String(err) }); }
+}
+
 // ---------- Yönlendirme ----------
 function render() {
   const h = location.hash.slice(1) || "ana";
@@ -1110,6 +1172,7 @@ document.addEventListener("submit", (e) => {
     state.qdoc = $("#yd")?.value || "";
     if (t.id === "hs") { if (location.hash === "#mevzuat") render(); else location.hash = "mevzuat"; } else showHits();
   }
+  if (AUTH_ACIK && ["lf", "rf", "ff", "nf"].includes(t.id)) { authGonder(t); return; }
   if (t.id === "gf") {
     const email = $("#ge").value.trim(), office = $("#go").value.trim(), cur = acct();
     store.set("plannot.account", { email, office, plan: cur && cur.email === email ? cur.plan : "ucretsiz", since: new Date().toISOString() });
@@ -1189,6 +1252,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.deltalep) { store.set("plannot.talepler", store.get("plannot.talepler", []).filter((x) => x.id !== t.dataset.deltalep)); render(); }
   if (t.dataset.go) { state.scroll = t.dataset.go; if (location.hash === "#hesapla") { e.preventDefault(); render(); } }
   if (t.dataset.next && !acct()) state.next = t.dataset.next;
+  if (AUTH_ACIK && (t.id === "pay" || t.id === "cancel" || t.id === "out" || t.id === "dtekrar")) { authTik(t); return; }
   if (t.id === "pay") { store.set("plannot.account", { ...acct(), plan: t.dataset.plan, since: new Date().toISOString() }); location.hash = "hesabim"; }
   if (t.id === "cancel") { store.set("plannot.account", { ...acct(), plan: "ucretsiz" }); render(); }
   if (t.id === "out") { store.del("plannot.account"); location.hash = "ana"; }
@@ -1226,6 +1290,13 @@ ekKur({ CALCS, V, M, ensure, quote, quotesHtml, resHtml, calcCard, runCalc, rend
     [DOCS, PN] = await Promise.all([fetch("data/index.json").then((r) => r.json()), fetch("data/plannotlari.json").then((r) => r.json()).catch(() => PN)]);
     let done = 0;
     await Promise.all(CORE.map((k) => ensure(k).then(() => { $("#view").innerHTML = `<p class="wrap loading">Mevzuat yükleniyor… ${++done}/${CORE.length}</p>`; })));
+    // Üyelik (uyelik.js): doğrulama / şifre yenileme bağlantılarını işle
+    let ilk = {};
+    try { ilk = await authBaslat(() => { if (state.hazir) render(); }); }
+    catch (err) { console.error(err); ilk = AUTH_ACIK ? { hata: "Üyelik sistemine bağlanılamadı. Sayfayı yenileyin." } : {}; }
+    state.hazir = true;
+    if (ilk.git && location.hash !== "#" + ilk.git) history.replaceState(null, "", "#" + ilk.git);
+    if (ilk.mesaj || ilk.hata) state.authNot = { metin: ilk.mesaj || ilk.hata, hata: !!ilk.hata, yer: location.hash.slice(1) || "ana" };
     $("#foot").innerHTML = `<div class="fgrid"><div><b>PlanNot</b><p>Mevzuat metinleri <a href="https://www.mevzuat.gov.tr" target="_blank" rel="noopener">mevzuat.gov.tr</a>'den alınır. Sonuçlar ön bilgidir; resmî imar durumu belediyeden alınır, plan ve plan notları yönetmelikten farklı hüküm getirebilir.</p></div>
       <div><b>Ürün</b><a href="#asistan">Asistan</a><a href="#donusum">Kentsel dönüşüm</a><a href="#konular">Konular</a><a href="#degisiklikler">Mevzuat değişiklikleri</a><a href="#paketler">Üyelik</a></div>
       <div><b>Kurumsal</b><a href="#teklif">İletişim ve danışmanlık</a><a href="#gizlilik">Gizlilik ve çerezler</a><a href="#kullanim">Kullanım şartları</a><a href="#kvkk">KVKK aydınlatma metni</a></div>
