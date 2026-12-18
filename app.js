@@ -18,6 +18,10 @@ const store = {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // ---------- Üyelik (DENEME MODU) ----------
+// UYELIK = false: giriş, paketler ve ödeme sayfaları gizlenir, tüm özellikler herkese açık olur.
+// Üyeliği geri açmak için true yapın (kod yerinde duruyor).
+const UYELIK = false;
+if (!UYELIK) document.documentElement.classList.add("uyelik-kapali");
 const PLANS = [
   { id: "ucretsiz", name: "Ücretsiz", price: 0, tag: "Denemek için", f: ["Mevzuat asistanı, günde 5 soru", "37 belgelik mevzuat kütüphanesi ve karşılaştırma", "Kentsel dönüşüm rehberleri, destekler ve hesaplar", "Tüm hesaplayıcılar, 1 parsel dosyası", "Ücretsiz uzman danışmanlığı talebi"] },
   { id: "bireysel", name: "Bireysel", price: 599, tag: "Tek mimar", f: ["Ücretsiz paketteki her şey", "Sınırsız parsel dosyası", "Hesapları projelere kaydetme", "Parsel raporunu kopyalama ve PDF rapor", "e-Fatura"] },
@@ -73,7 +77,7 @@ const SSS = [
   ["\"Yakında\" yazan özellikler ne zaman gelecek?", "Bu özellikler geliştirme sırasındadır. Paketinizdeki yakında özellikler hazır olduğunda ek ücret olmadan açılır."],
 ];
 const acct = () => store.get("plannot.account", null);
-const paid = () => { const a = acct(); return !!a && a.plan !== "ucretsiz"; };
+const paid = () => { if (!UYELIK) return true; const a = acct(); return !!a && a.plan !== "ucretsiz"; };
 
 // ---------- Mevzuat ----------
 let DOCS = []; // data/index.json
@@ -465,7 +469,7 @@ const idLabel = (id) => { const [k, n] = id.startsWith("gecici-") ? ["Geçici md
 const LIMIT = { ucretsiz: 5, bireysel: 100, ofis: 300 };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const usage = () => { const u = store.get("plannot.ai", {}); return u.day === today() ? u.n : 0; };
-const plan = () => acct()?.plan || "ucretsiz";
+const plan = () => UYELIK ? acct()?.plan || "ucretsiz" : "bireysel";
 // Canlı asistan: Cloudflare Worker arka ucu (index.html'deki <meta name="plannot-ai">)
 const AI_API = (document.querySelector('meta[name="plannot-ai"]')?.content || "").replace(/\/$/, "");
 const srvKalan = () => { const k = store.get("plannot.aikalan", {}); return k.day === today() ? k.kalan : null; };
@@ -1024,7 +1028,8 @@ function render() {
   const h = location.hash.slice(1) || "ana";
   const i = h.indexOf("-"), r = i < 0 ? h : h.slice(0, i), arg = i < 0 ? "" : h.slice(i + 1);
   let html;
-  if (r === "madde") html = V.madde_(arg);
+  if (!UYELIK && ["paketler", "giris", "odeme", "hesabim"].includes(r)) html = V.ana("");
+  else if (r === "madde") html = V.madde_(arg);
   else html = (V[r] || V.ana)(arg);
   $("#view").innerHTML = html;
   const sect = r === "m" || r === "madde" || r === "yonetmelik" || r === "degisiklikler" || r === "karsilastir" ? "mevzuat" : r === "talepler" ? "teklif" : r === "gecmis" ? "asistan" : r === "konular" ? "konular" : r === "pn" || r === "pngonder" || r === "pnkuyruk" ? "plannotlari" : r;

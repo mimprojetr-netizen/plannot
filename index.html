@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PlanNot – imar yönetmeliği ve hesaplar</title>
-<meta name="claude:search" content="Mimarlar için imar web sitesi: parsel dosyası, Planlı Alanlar İmar Yönetmeliği, İmar Kanunu, Otopark ve Sığınak yönetmeliklerinde arama, emsal, çekme mesafesi, asansör, merdiven, otopark, sığınak, kat karşılığı, tapu harcı ve emlak vergisi hesaplayıcıları. Her sonuçta dayanak madde alıntılanır. Üyelik ve ödeme deneme modundadır.">
+<meta name="claude:search" content="Mimarlar için imar web sitesi: parsel dosyası, Planlı Alanlar İmar Yönetmeliği, İmar Kanunu, Otopark ve Sığınak yönetmeliklerinde arama, emsal, çekme mesafesi, asansör, merdiven, otopark, sığınak, kat karşılığı, tapu harcı ve emlak vergisi hesaplayıcıları. Her sonuçta dayanak madde alıntılanır. Tüm özellikler ücretsiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -38,6 +38,7 @@ a.card{color:var(--ink);text-decoration:none}a.card:hover{border-color:var(--acc
 .card b{display:block;font-size:17px}.card span{color:var(--mute);font-size:14px}.card.sm b{font-size:15px}
 .big{font:600 40px Spectral,serif;color:var(--acc)}.big small{font:400 16px Inter,sans-serif;color:var(--mute)}
 section+section{margin-top:40px}
+.uyelik-kapali #acct,.uyelik-kapali a[href="#paketler"],.uyelik-kapali a[href="#giris"],.uyelik-kapali a[href="#hesabim"]{display:none!important}
 .band{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));background:var(--soft);border-radius:14px;padding:24px}.band b{display:block}.band span{color:var(--mute);font-size:14px}
 input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
 textarea{padding:10px 12px;min-height:110px}
@@ -106,7 +107,7 @@ nav a.hot2{border:2px solid var(--acc);color:var(--acc);border-radius:99px;paddi
 </style>
 </head>
 <body>
-<div class="demo">Beta sürüm: tüm özellikler şimdilik ücretsiz. Üyelik ve ödeme henüz açık değil; kayıtlarınız yalnızca bu tarayıcıda tutulur. İletişim: <a href="https://www.instagram.com/plannotcom/" target="_blank" rel="noopener">@plannotcom</a></div>
+<div class="demo">Beta sürüm: tüm özellikler şimdilik ücretsiz ve üyeliksiz. Kayıtlarınız yalnızca bu tarayıcıda tutulur. İletişim: <a href="https://www.instagram.com/plannotcom/" target="_blank" rel="noopener">@plannotcom</a></div>
 <header class="top"><div class="wrap">
   <a class="logo" href="#ana" aria-label="PlanNot ana sayfa"><svg class="lgi" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><polygon points="6.00,22.72 74.20,6.00 94.00,80.80 14.80,94.00" fill="none" stroke="currentColor" stroke-width="3.96" stroke-linejoin="round"/><path transform="translate(50 52) scale(1.15) translate(-50 -52) translate(29.69 71.56) scale(0.06000 -0.06000)" d="M53 0V16L136 57V603L53 644V660H363Q481 660 552.5 617.5Q624 575 624 482Q624 426 587.0 383.5Q550 341 485.5 317.0Q421 293 339 293H261V57L359 16V0ZM318 605H261V344H325Q404 344 449.0 380.5Q494 417 494 473Q494 543 448.5 574.0Q403 605 318 605Z" fill="currentColor"/><circle cx="6.00" cy="22.72" r="5.28" fill="currentColor"/><circle cx="74.20" cy="6.00" r="5.28" fill="currentColor"/><circle cx="94.00" cy="80.80" r="5.28" fill="currentColor"/><circle cx="14.80" cy="94.00" r="5.28" fill="currentColor"/></svg><span>Plan<span class="acc">Not</span></span></a>
   <nav id="nav"><a href="#donusum" class="hot">Kentsel Dönüşüm</a><a href="#teklif" class="hot2">Uzmana sor</a><a href="#asistan">Asistan</a><a href="#parsel">Parsel</a><a href="#plannotlari">Plan notları</a><a href="#mevzuat">Mevzuat</a><a href="#hesapla">Hesapla</a><a href="#araclar">Tasarım Araçları</a><a href="#konular">Konular</a><a href="#rehber">Rehber</a><a href="#projelerim">Arşiv</a><a href="#paketler">Üyelik</a></nav>
